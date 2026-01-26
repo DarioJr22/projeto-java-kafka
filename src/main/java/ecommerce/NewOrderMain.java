@@ -1,12 +1,6 @@
 package ecommerce;
 
-
-import org.apache.kafka.clients.producer.KafkaProducer;
-import org.apache.kafka.clients.producer.ProducerConfig;
-import org.apache.kafka.clients.producer.ProducerRecord;
-import org.apache.kafka.common.serialization.StringSerializer;
-
-import java.util.Properties;
+import java.util.UUID;
 import java.util.concurrent.ExecutionException;
 
 public class NewOrderMain {
@@ -14,25 +8,18 @@ public class NewOrderMain {
     public static String url = "172.29.118.28:9092";
 
     public static void main(String[] args) throws ExecutionException, InterruptedException {
-        KafkaProducer<String, String> producer = new KafkaProducer<String,String>(properties());
-        String value = "123,123,40028922";
-        ProducerRecord<String,String> producerRecord = new ProducerRecord<String,String>("ECOMMERCE_NEW_ORDER", value, value );
-        producer.send(producerRecord,  (data, ex) -> {
-            if (ex != null) {
-                ex.printStackTrace();
-                return;
+
+        try (KafkaDispatcher dispatcher = new KafkaDispatcher()) {
+            for (int i = 0; i < 10; i++) {
+
+                String key = UUID.randomUUID().toString();
+                String value = key + ",67523,1234";
+                dispatcher.send("ECOMMERCE_NEW_ORDER", key, value);
+
+                String email = "Thank you for your order! We are processing your order!";
+                dispatcher.send("ECOMMERCE_SEND_EMAIL", key, email);
             }
-
-            System.out.println("[Suiecesso] " +data.topic() + ":::" + data.partition() + "/ offset: " + data.offset());
-        }).get ();
-        producer.close();
+        }
     }
 
-    private static Properties properties() {
-        Properties props = new Properties();
-        props.setProperty(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, url);
-        props.setProperty(ProducerConfig.KEY_SERIALIZER_CLASS_CONFIG, StringSerializer.class.getName());
-        props.setProperty(ProducerConfig.VALUE_SERIALIZER_CLASS_CONFIG, StringSerializer.class.getName());
-        return props;
-    }
 }
